@@ -24,7 +24,12 @@ export const createProductSchema = z.object({
   condition: z.enum(['NEW', 'LIKE_NEW', 'GOOD', 'FAIR', 'POOR']),
   category: z.string().min(1, 'Category is required.'),
   transactionType: z.enum(['BUY', 'SELL', 'RENT', 'BORROW', 'EXCHANGE', 'DONATE']).default('SELL'),
-  images: z.array(z.string().url()).min(1, 'At least one image is required.'),
+  images: z.array(
+    z.string().refine(
+      (val) => val.startsWith('http://') || val.startsWith('https://') || val.startsWith('data:image/'),
+      'Each image must be a valid URL or uploaded image data URI.'
+    )
+  ).min(1, 'At least one image is required.'),
   pickupLocation: z.string().min(2, 'Pickup location is required.'),
   pickupTime: z.string().optional(),
   isNegotiable: z.boolean().default(false),

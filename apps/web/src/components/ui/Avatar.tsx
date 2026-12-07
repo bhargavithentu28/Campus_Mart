@@ -44,12 +44,12 @@ export function Avatar({
         <img
           src={src}
           alt={name}
-          className={cn('rounded-full object-cover border border-white/10 shadow-sm', sizeStyles[size])}
+          className={cn('rounded-full object-cover border border-[#262934] shadow-sm', sizeStyles[size])}
         />
       ) : (
         <div
           className={cn(
-            'rounded-full bg-gradient-to-br from-indigo-600 to-purple-700 text-white font-bold flex items-center justify-center border border-white/10 shadow-sm',
+            'rounded-full bg-[#1C1E26] text-[#D4FF00] font-display font-bold flex items-center justify-center border border-[#262934] shadow-sm',
             sizeStyles[size]
           )}
         >
@@ -60,7 +60,7 @@ export function Avatar({
       {isVerified && (
         <CheckCircle
           className={cn(
-            'absolute -bottom-0.5 -right-0.5 text-indigo-400 bg-slate-950 rounded-full fill-indigo-600/30',
+            'absolute -bottom-0.5 -right-0.5 text-[#D4FF00] bg-[#0C0D10] rounded-full',
             badgeSizes[size]
           )}
         />

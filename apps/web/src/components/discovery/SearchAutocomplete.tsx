@@ -6,6 +6,13 @@ export interface SearchAutocompleteProps {
   query: string;
   onQueryChange: (q: string) => void;
   onSelectQuery: (q: string) => void;
+  onAiFilters?: (filters: {
+    search?: string;
+    category?: string;
+    maxPrice?: number;
+    minPrice?: number;
+    transactionType?: string;
+  }) => void;
   onSelectProduct?: (productId: string) => void;
   trendingTerms?: string[];
   recentTerms?: string[];
@@ -16,6 +23,7 @@ export function SearchAutocomplete({
   query,
   onQueryChange,
   onSelectQuery,
+  onAiFilters,
   onSelectProduct,
   trendingTerms = ['Cycles', 'Calculators', 'Engineering Math', 'iPads', 'Lab Manuals'],
   recentTerms = [],
@@ -68,8 +76,13 @@ export function SearchAutocomplete({
 
     try {
       const { data } = await api.post('/search/ai-interpret', { prompt: query });
-      if (data.filters?.search) {
-        onSelectQuery(data.filters.search);
+      if (data.filters) {
+        if (onAiFilters) {
+          onAiFilters(data.filters);
+        } else if (data.filters.search) {
+          onSelectQuery(data.filters.search);
+        }
+        setIsOpen(false);
       }
     } catch (err) {
       console.error('AI search interpretation error:', err);

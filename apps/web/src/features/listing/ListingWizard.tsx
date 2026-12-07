@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { StepPhotos } from './StepPhotos';
 import { StepBasicDetails } from './StepBasicDetails';
 import { StepTransactionPricing } from './StepTransactionPricing';
@@ -6,21 +7,40 @@ import { StepCampusDetails } from './StepCampusDetails';
 import { StepReviewPreview } from './StepReviewPreview';
 import { Navbar } from '../../components/layout/Navbar';
 import { Footer } from '../../components/layout/Footer';
+import { useAuth } from '../../context/AuthContext';
 import { useCategories } from '../../hooks/useMarketplace';
 import { api } from '../../lib/api';
-import { ArrowLeft, Save, CheckCircle2, AlertCircle } from 'lucide-react';
-import { Button } from '../../components/ui/Button';
+import { ArrowLeft, Save, AlertCircle } from 'lucide-react';
 
 export interface ListingWizardProps {
   onSuccess: () => void;
   onCancel: () => void;
+  onNavigateHome?: () => void;
+  onNavigateMarketplace?: () => void;
+  onNavigateWishlist?: () => void;
+  onNavigateProfile?: () => void;
+  onNavigateAdmin?: () => void;
+  onOpenMessages?: () => void;
+  onSearchSubmit?: (query: string) => void;
 }
 
-export function ListingWizard({ onSuccess, onCancel }: ListingWizardProps) {
+export function ListingWizard({
+  onSuccess,
+  onCancel,
+  onNavigateHome,
+  onNavigateMarketplace,
+  onNavigateWishlist,
+  onNavigateProfile,
+  onNavigateAdmin,
+  onOpenMessages,
+  onSearchSubmit
+}: ListingWizardProps) {
+  const { user: currentUser, openAuthModal } = useAuth();
+  const queryClient = useQueryClient();
+
   const [step, setStep] = useState(1);
   const [isPublishing, setIsPublishing] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
-  const [currentUser, setCurrentUser] = useState<any>(null);
 
   const { data: categories = [] } = useCategories();
 
@@ -60,6 +80,11 @@ export function ListingWizard({ onSuccess, onCancel }: ListingWizardProps) {
   }, [formData]);
 
   const handlePublish = async () => {
+    if (!currentUser) {
+      openAuthModal();
+      return;
+    }
+
     setErrorMessage('');
     setIsPublishing(true);
 
@@ -81,6 +106,8 @@ export function ListingWizard({ onSuccess, onCancel }: ListingWizardProps) {
 
       if (data.success) {
         localStorage.removeItem('campusmart_draft_listing');
+        queryClient.invalidateQueries({ queryKey: ['products'] });
+        queryClient.invalidateQueries({ queryKey: ['my-products'] });
         onSuccess();
       }
     } catch (err: any) {
@@ -91,52 +118,60 @@ export function ListingWizard({ onSuccess, onCancel }: ListingWizardProps) {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-indigo-500 selection:text-white">
-      <Navbar user={currentUser} onOpenAuth={() => {}} />
+    <div className="min-h-screen bg-[#0C0D10] text-[#FAFAF9] flex flex-col font-sans selection:bg-[#D4FF00] selection:text-[#0C0D10]">
+      <Navbar
+        activeView="SELL"
+        onNavigateHome={onNavigateHome}
+        onNavigateMarketplace={onNavigateMarketplace || onCancel}
+        onNavigateWishlist={onNavigateWishlist}
+        onNavigateProfile={onNavigateProfile}
+        onNavigateAdmin={onNavigateAdmin}
+        onOpenMessages={onOpenMessages}
+        onSearchSubmit={onSearchSubmit}
+      />
 
       <main className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full space-y-6">
-        
         {/* Progress Header */}
-        <div className="flex items-center justify-between glass-panel rounded-2xl p-5 border border-white/10">
+        <div className="flex items-center justify-between surface-panel rounded-xl p-5">
           <div className="flex items-center gap-3">
             <button
               onClick={onCancel}
-              className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/60 transition-colors"
+              className="p-2 rounded-lg text-[#8E95A5] hover:text-[#FAFAF9] hover:bg-[#1C1E26] transition-colors"
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
             <div>
-              <h1 className="text-lg font-extrabold text-slate-100">Create Campus Listing</h1>
-              <span className="text-xs text-indigo-400 font-semibold">Step {step} of 5</span>
+              <h1 className="font-display text-lg font-extrabold text-[#FAFAF9]">Create Campus Listing</h1>
+              <span className="text-xs text-[#D4FF00] font-semibold">Step {step} of 5</span>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 text-xs text-emerald-400 font-semibold bg-emerald-950/60 px-3 py-1 rounded-full border border-emerald-800/50">
+          <div className="flex items-center gap-1.5 text-xs text-[#D4FF00] font-semibold bg-[#1C1E26] px-3 py-1 rounded-full border border-[#262934]">
             <Save className="w-3.5 h-3.5" /> Draft Autosaved
           </div>
         </div>
 
         {/* Step Progress Bar */}
-        <div className="w-full bg-slate-900 h-2 rounded-full overflow-hidden border border-white/5">
+        <div className="w-full bg-[#14161C] h-2 rounded-full overflow-hidden border border-[#262934]">
           <div
-            className="bg-gradient-to-r from-indigo-500 to-purple-500 h-full transition-all duration-300"
+            className="bg-[#D4FF00] h-full transition-all duration-300"
             style={{ width: `${(step / 5) * 100}%` }}
           />
         </div>
 
         {errorMessage && (
-          <div className="p-4 rounded-2xl bg-rose-950/60 border border-rose-800/60 text-rose-300 text-xs flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 text-rose-400 flex-shrink-0" />
+          <div className="p-4 rounded-xl bg-[#FF4D4D]/10 border border-[#FF4D4D]/40 text-[#FF4D4D] text-xs flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 flex-shrink-0" />
             <span>{errorMessage}</span>
           </div>
         )}
 
         {/* Active Step Content */}
-        <div className="glass-panel rounded-2xl p-6 border border-white/10">
+        <div className="surface-panel rounded-xl p-6">
           {step === 1 && (
             <StepPhotos
               images={formData.images}
-              onChange={(images) => setFormData(prev => ({ ...prev, images }))}
+              onChange={(images) => setFormData((prev) => ({ ...prev, images }))}
               onNext={() => setStep(2)}
               onBack={onCancel}
             />
@@ -181,7 +216,6 @@ export function ListingWizard({ onSuccess, onCancel }: ListingWizardProps) {
             />
           )}
         </div>
-
       </main>
 
       <Footer />

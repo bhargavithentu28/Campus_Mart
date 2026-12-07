@@ -36,6 +36,10 @@ export function AdminSystemPage() {
         <p className="text-xs text-slate-400 mt-1">Operational health statuses and dynamic feature flag controls.</p>
       </div>
 
+      {isLoading && (
+        <div className="text-xs text-slate-400 animate-pulse">Loading infrastructure checks and feature flags...</div>
+      )}
+
       {/* Health Checks */}
       <div className="glass-panel rounded-2xl p-6 border border-white/10 space-y-4">
         <h3 className="text-sm font-bold text-slate-200 uppercase tracking-wider flex items-center gap-2">

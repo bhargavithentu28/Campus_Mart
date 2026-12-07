@@ -166,6 +166,16 @@ export async function logoutAll(req: AuthenticatedRequest, res: Response) {
   }
 }
 
+import { userService } from '../modules/users/userService';
+
 export async function getProfile(req: AuthenticatedRequest, res: Response) {
+  try {
+    if (req.user?.id && !req.user.id.startsWith('usr-')) {
+      const profile = await userService.getMyProfile(req.user.id);
+      return res.status(200).json({ success: true, user: profile });
+    }
+  } catch {
+    // Fallback to req.user claims when DB is unavailable
+  }
   return res.status(200).json({ success: true, user: req.user });
 }

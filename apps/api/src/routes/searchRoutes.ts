@@ -7,6 +7,7 @@ import {
   clearSearchHistory,
   getSavedSearches,
   createSavedSearch,
+  deleteSavedSearch,
   getRecentlyViewed,
   getCampusHeatmap
 } from '../controllers/searchController';
@@ -24,6 +25,7 @@ router.get('/history', protect, getSearchHistory);
 router.delete('/history', protect, clearSearchHistory);
 router.get('/saved', protect, getSavedSearches);
 router.post('/saved', protect, createSavedSearch);
+router.delete('/saved/:id', protect, deleteSavedSearch);
 router.get('/recently-viewed', protect, getRecentlyViewed);
 
 export default router;

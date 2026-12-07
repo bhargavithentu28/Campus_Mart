@@ -48,7 +48,7 @@ export function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
     setIsLoading(true);
 
     try {
-      const { data } = await api.post('/verify-otp', {
+      const { data } = await api.post('/auth/verify-otp', {
         email,
         code: otp,
         name: name || undefined

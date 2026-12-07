@@ -52,7 +52,7 @@ export function Modal({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 bg-slate-950/80 backdrop-blur-md"
+            className="fixed inset-0 bg-[#0C0D10]/85 backdrop-blur-md"
           />
 
           {/* Dialog Container */}
@@ -62,14 +62,14 @@ export function Modal({
             exit={{ opacity: 0, scale: 0.95, y: 10 }}
             transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
             className={cn(
-              'relative w-full glass-panel border border-white/10 rounded-2xl shadow-2xl p-6 z-10 my-auto text-slate-100 overflow-hidden',
+              'relative w-full surface-panel border border-[#262934] rounded-xl shadow-2xl p-6 z-10 my-auto text-[#FAFAF9] overflow-hidden',
               maxWidthStyles[maxWidth]
             )}
           >
             {/* Close Button */}
             <button
               onClick={onClose}
-              className="absolute top-4 right-4 text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800/60 transition-colors"
+              className="absolute top-4 right-4 text-[#8E95A5] hover:text-[#FAFAF9] p-1 rounded-lg hover:bg-[#1C1E26] transition-colors"
             >
               <X className="w-5 h-5" />
             </button>
@@ -77,8 +77,8 @@ export function Modal({
             {/* Header */}
             {(title || description) && (
               <div className="mb-5 pr-6">
-                {title && <h2 className="text-xl font-extrabold text-slate-100 tracking-tight">{title}</h2>}
-                {description && <p className="text-xs text-slate-400 mt-1 leading-relaxed">{description}</p>}
+                {title && <h2 className="font-display text-xl font-bold text-[#FAFAF9] tracking-tight">{title}</h2>}
+                {description && <p className="text-xs text-[#8E95A5] mt-1 leading-relaxed">{description}</p>}
               </div>
             )}
 

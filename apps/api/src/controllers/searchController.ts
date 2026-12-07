@@ -102,6 +102,17 @@ export async function createSavedSearch(req: AuthenticatedRequest, res: Response
   }
 }
 
+export async function deleteSavedSearch(req: AuthenticatedRequest, res: Response) {
+  try {
+    if (!req.user) return res.status(401).json({ success: false, message: 'Unauthorized' });
+    const { id } = req.params;
+    await searchService.deleteSavedSearch(req.user.id, id);
+    return res.status(200).json({ success: true, message: 'Saved search deleted' });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+}
+
 export async function getRecentlyViewed(req: AuthenticatedRequest, res: Response) {
   try {
     if (!req.user) return res.status(401).json({ success: false, message: 'Unauthorized' });

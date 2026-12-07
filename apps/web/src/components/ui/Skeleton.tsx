@@ -4,7 +4,7 @@ import { cn } from '../../lib/utils';
 export function Skeleton({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn('animate-pulse rounded-xl bg-slate-800/60 border border-slate-700/20', className)}
+      className={cn('animate-pulse rounded-lg bg-[#1C1E26] border border-[#262934]', className)}
       {...props}
     />
   );
@@ -12,11 +12,11 @@ export function Skeleton({ className, ...props }: React.HTMLAttributes<HTMLDivEl
 
 export function ProductCardSkeleton() {
   return (
-    <div className="glass-card rounded-2xl p-4 border border-white/5 space-y-3">
-      <Skeleton className="w-full h-44 rounded-xl" />
+    <div className="surface-card rounded-xl p-3.5 space-y-3">
+      <Skeleton className="w-full h-44 rounded-lg" />
       <div className="flex justify-between items-center">
-        <Skeleton className="w-16 h-5 rounded-full" />
-        <Skeleton className="w-12 h-4 rounded-full" />
+        <Skeleton className="w-16 h-5 rounded" />
+        <Skeleton className="w-12 h-4 rounded" />
       </div>
       <Skeleton className="w-3/4 h-5 rounded-md" />
       <Skeleton className="w-full h-4 rounded-md" />

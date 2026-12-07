@@ -48,13 +48,60 @@ export function useCategories() {
   });
 }
 
-// 4. Fetch User Wishlist
-export function useWishlist() {
+// 4. Fetch User Wishlist (only when authenticated)
+export function useWishlist(enabled = true) {
   return useQuery({
     queryKey: ['wishlist'],
     queryFn: async () => {
       const { data } = await api.get('/wishlist');
       return data.products || [];
+    },
+    enabled,
+    retry: false
+  });
+}
+
+// 4b. Fetch Current User's Own Listings
+export function useMyProducts(enabled = true) {
+  return useQuery({
+    queryKey: ['my-products'],
+    queryFn: async () => {
+      const { data } = await api.get('/products/my-listings');
+      return data.products || [];
+    },
+    enabled,
+    retry: false
+  });
+}
+
+// 4c. Update Listing Status Mutation
+export function useUpdateProductStatus() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ productId, status }: { productId: string; status: string }) => {
+      const { data } = await api.patch(`/products/${productId}/status`, { status });
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['my-products'] });
+      queryClient.invalidateQueries({ queryKey: ['products'] });
+    }
+  });
+}
+
+// 4d. Delete Listing Mutation
+export function useDeleteProduct() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (productId: string) => {
+      const { data } = await api.delete(`/products/${productId}`);
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['my-products'] });
+      queryClient.invalidateQueries({ queryKey: ['products'] });
     }
   });
 }

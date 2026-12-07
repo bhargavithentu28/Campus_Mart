@@ -23,6 +23,11 @@ export function AdminAuditLogsPage() {
       </div>
 
       <div className="glass-panel rounded-2xl overflow-hidden border border-white/10">
+        {isLoading ? (
+          <div className="p-8 text-center text-xs text-slate-400 animate-pulse">Loading audit trail...</div>
+        ) : logs.length === 0 ? (
+          <div className="p-8 text-center text-xs text-slate-400">No administrative audit events recorded yet.</div>
+        ) : (
         <table className="w-full text-left text-xs text-slate-300">
           <thead className="bg-slate-900 text-slate-400 uppercase tracking-wider text-[10px] border-b border-white/5">
             <tr>
@@ -47,6 +52,7 @@ export function AdminAuditLogsPage() {
             ))}
           </tbody>
         </table>
+        )}
       </div>
     </div>
   );

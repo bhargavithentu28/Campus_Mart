@@ -1,8 +1,6 @@
-import React, { useState } from 'react';
-import { Badge } from '../ui/Badge';
+import React, { useState, useEffect } from 'react';
+import { Heart, MapPin } from 'lucide-react';
 import { Avatar } from '../ui/Avatar';
-import { Heart, ShieldAlert } from 'lucide-react';
-import { cn } from '../../lib/utils';
 import { TransactionType, ProductCondition } from '@campusmart/shared-types';
 
 export interface ProductCardProps {
@@ -20,7 +18,6 @@ export interface ProductCardProps {
     images?: Array<{ url: string; isPrimary: boolean }>;
     seller?: { name: string; avatar?: string; isVerified?: boolean };
     category?: { name: string; icon?: string };
-    aiAnalysis?: { scamScore?: number; isFlagged?: boolean };
   };
   onWishlistToggle?: (productId: string) => void;
   isWishlisted?: boolean;
@@ -34,6 +31,10 @@ export function ProductCard({
   onClick
 }: ProductCardProps) {
   const [liked, setLiked] = useState(isWishlisted);
+
+  useEffect(() => {
+    setLiked(isWishlisted);
+  }, [isWishlisted]);
 
   const primaryImage =
     product.images && product.images.length > 0
@@ -51,72 +52,81 @@ export function ProductCard({
       ? 'FREE'
       : `₹${product.price.toLocaleString('en-IN')}`;
 
+  const modeBadgeColor: Record<string, string> = {
+    BUY: 'bg-[#1C1E26] text-[#FAFAF9] border-[#262934]',
+    SELL: 'bg-[#1C1E26] text-[#FAFAF9] border-[#262934]',
+    RENT: 'bg-[#1C1E26] text-[#D4FF00] border-[#D4FF00]/30',
+    BORROW: 'bg-[#1C1E26] text-[#8E95A5] border-[#262934]',
+    EXCHANGE: 'bg-[#1C1E26] text-[#D4FF00] border-[#D4FF00]/30',
+    DONATE: 'bg-[#D4FF00] text-[#0C0D10] border-[#D4FF00]'
+  };
+
   return (
     <div
       onClick={() => onClick && onClick(product.id)}
-      className="glass-card rounded-2xl p-4 border border-white/5 cursor-pointer group flex flex-col justify-between"
+      className="surface-card rounded-xl p-3.5 cursor-pointer group flex flex-col justify-between"
     >
       <div>
-        {/* Image Container */}
-        <div className="relative w-full h-48 rounded-xl overflow-hidden bg-slate-900 mb-3">
+        {/* Image Frame */}
+        <div className="relative w-full h-44 rounded-lg overflow-hidden bg-[#0A0B0E] mb-3">
           <img
             src={primaryImage}
             alt={product.title}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
           />
 
-          {/* Badges Overlay */}
-          <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1.5 z-10">
-            <Badge transactionType={product.transactionType} />
-            <Badge condition={product.condition} size="sm" />
+          {/* Clean Functional Mode Tag */}
+          <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5 z-10">
+            <span className={`text-[10px] font-display font-bold px-2 py-0.5 rounded border uppercase tracking-wider ${modeBadgeColor[product.transactionType] || 'bg-[#1C1E26] text-[#FAFAF9] border-[#262934]'}`}>
+              {product.transactionType}
+            </span>
+            {product.condition && (
+              <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-[#0C0D10]/80 text-[#8E95A5] border border-[#262934] backdrop-blur-sm">
+                {product.condition.replace('_', ' ')}
+              </span>
+            )}
           </div>
 
-          {/* Wishlist Button */}
+          {/* Wishlist Heart */}
           <button
             onClick={handleLikeClick}
-            className="absolute top-2.5 right-2.5 w-8 h-8 rounded-full glass-panel flex items-center justify-center text-slate-300 hover:text-rose-400 transition-colors z-10"
+            className="absolute top-2.5 right-2.5 w-7 h-7 rounded-full bg-[#0C0D10]/70 hover:bg-[#0C0D10] backdrop-blur-md flex items-center justify-center text-[#FAFAF9] transition-colors z-10 border border-[#262934]"
           >
-            <Heart className={cn('w-4 h-4', liked && 'fill-rose-500 text-rose-500')} />
+            <Heart className={`w-3.5 h-3.5 ${liked ? 'fill-[#FF4D4D] text-[#FF4D4D]' : 'text-[#8E95A5]'}`} />
           </button>
-
-          {/* AI Scam Warning Badge if flagged */}
-          {product.aiAnalysis?.isFlagged && (
-            <div className="absolute bottom-2 left-2 right-2 px-2 py-1 rounded-lg bg-amber-950/90 border border-amber-800/80 text-[10px] text-amber-300 font-semibold flex items-center gap-1 backdrop-blur-sm">
-              <ShieldAlert className="w-3.5 h-3.5 text-amber-400 flex-shrink-0" />
-              <span>Under Safety Moderation</span>
-            </div>
-          )}
         </div>
 
-        {/* Product Details */}
+        {/* Info */}
         <div className="space-y-1">
-          <h4 className="text-sm font-bold text-slate-100 line-clamp-1 group-hover:text-indigo-400 transition-colors">
-            {product.title}
-          </h4>
-          <p className="text-xs text-slate-400 line-clamp-2 leading-relaxed">
+          <div className="flex items-baseline justify-between gap-2">
+            <h4 className="font-display text-sm font-bold text-[#FAFAF9] line-clamp-1 group-hover:text-[#D4FF00] transition-colors">
+              {product.title}
+            </h4>
+          </div>
+          <p className="text-xs text-[#8E95A5] line-clamp-2 leading-relaxed font-sans">
             {product.description}
           </p>
         </div>
       </div>
 
       {/* Footer Info */}
-      <div className="mt-4 pt-3 border-t border-white/5 flex items-center justify-between">
+      <div className="mt-3 pt-2.5 border-t border-[#262934] flex items-center justify-between">
         <div className="flex flex-col">
-          <span className="text-base font-extrabold text-slate-100 tracking-tight">
+          <span className="font-display text-base font-bold text-[#D4FF00] tracking-tight">
             {formattedPrice}
             {product.rentalPrice && product.transactionType === 'RENT' && (
-              <span className="text-[10px] text-slate-400 font-normal"> / mo</span>
+              <span className="text-[10px] text-[#8E95A5] font-sans font-normal"> / mo</span>
             )}
           </span>
-          {product.isNegotiable && (
-            <span className="text-[10px] text-indigo-400 font-semibold uppercase tracking-wider">Negotiable</span>
+          {product.pickupLocation && (
+            <span className="text-[10px] text-[#8E95A5] flex items-center gap-1 line-clamp-1">
+              <MapPin className="w-2.5 h-2.5 flex-shrink-0" /> {product.pickupLocation}
+            </span>
           )}
         </div>
 
         {product.seller && (
-          <div className="flex items-center gap-2">
-            <Avatar name={product.seller.name} src={product.seller.avatar} isVerified={product.seller.isVerified} size="sm" />
-          </div>
+          <Avatar name={product.seller.name} src={product.seller.avatar} isVerified={product.seller.isVerified} size="sm" />
         )}
       </div>
     </div>

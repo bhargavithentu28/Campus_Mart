@@ -13,9 +13,12 @@ export interface StepPhotosProps {
 export function StepPhotos({ images, onChange, onNext, onBack }: StepPhotosProps) {
   const [isUploading, setIsUploading] = useState(false);
   const [dragActive, setDragActive] = useState(false);
+  const [uploadError, setUploadError] = useState('');
+  const [urlInput, setUrlInput] = useState('');
 
   const handleFileUpload = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
+    setUploadError('');
     setIsUploading(true);
 
     const newImageUrls: string[] = [];
@@ -23,6 +26,10 @@ export function StepPhotos({ images, onChange, onNext, onBack }: StepPhotosProps
     for (let i = 0; i < files.length; i++) {
       const file = files[i];
       if (!file.type.startsWith('image/')) continue;
+      if (file.size > 10 * 1024 * 1024) {
+        setUploadError(`${file.name} exceeds 10MB limit.`);
+        continue;
+      }
 
       try {
         const reader = new FileReader();
@@ -42,8 +49,9 @@ export function StepPhotos({ images, onChange, onNext, onBack }: StepPhotosProps
         if (data.url) {
           newImageUrls.push(data.url);
         }
-      } catch (err) {
+      } catch (err: any) {
         console.error('Image upload failed:', err);
+        setUploadError(err.response?.data?.message || 'Failed to upload image. Try a smaller file or image URL.');
       }
     }
 
@@ -52,6 +60,18 @@ export function StepPhotos({ images, onChange, onNext, onBack }: StepPhotosProps
     }
 
     setIsUploading(false);
+  };
+
+  const handleAddImageUrl = () => {
+    const trimmed = urlInput.trim();
+    if (!trimmed) return;
+    if (!trimmed.startsWith('http://') && !trimmed.startsWith('https://')) {
+      setUploadError('Please enter a valid http:// or https:// image URL.');
+      return;
+    }
+    setUploadError('');
+    onChange([...images, trimmed]);
+    setUrlInput('');
   };
 
   const handleMakePrimary = (index: number) => {
@@ -111,6 +131,26 @@ export function StepPhotos({ images, onChange, onNext, onBack }: StepPhotosProps
             <span className="text-xs text-slate-400">PNG, JPG, WEBP up to 10MB each</span>
           </div>
         </label>
+      </div>
+
+      {uploadError && (
+        <div className="p-3 rounded-lg bg-[#FF4D4D]/10 border border-[#FF4D4D]/40 text-[#FF4D4D] text-xs">
+          {uploadError}
+        </div>
+      )}
+
+      {/* Optional Direct Image URL Input */}
+      <div className="flex items-center gap-2">
+        <input
+          type="url"
+          value={urlInput}
+          onChange={(e) => setUrlInput(e.target.value)}
+          placeholder="Or paste an image URL (https://...)"
+          className="flex-1 surface-input text-xs rounded-lg px-3 py-2"
+        />
+        <Button type="button" variant="outline" size="sm" onClick={handleAddImageUrl}>
+          Add URL
+        </Button>
       </div>
 
       {/* Photo Gallery Grid */}

@@ -42,6 +42,17 @@ export class UserService {
    * Update user's own profile (protected against modifying role/reputation/college)
    */
   async updateMyProfile(userId: string, data: UpdateUserProfileInput) {
+    if (userId.startsWith('usr-')) {
+      return {
+        id: userId,
+        name: data.name || 'Campus Student',
+        avatar: data.avatar,
+        year: data.year,
+        branch: data.branch,
+        bio: data.bio
+      };
+    }
+
     const user = await prisma.user.findUnique({ where: { id: userId } });
     if (!user) {
       throw new Error('User profile not found.');

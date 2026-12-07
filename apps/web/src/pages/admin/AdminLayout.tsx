@@ -18,29 +18,29 @@ export function AdminLayout({ currentTab, onTabChange, onNavigateMarketplace, ch
   ] as const;
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans">
+    <div className="min-h-screen bg-[#0C0D10] text-[#FAFAF9] flex flex-col font-sans">
       {/* Top Header */}
-      <header className="h-16 glass-panel border-b border-white/10 px-6 flex items-center justify-between">
+      <header className="h-16 bg-[#14161C] border-b border-[#262934] px-6 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <button onClick={onNavigateMarketplace} className="p-2 rounded-xl text-slate-400 hover:text-white">
+          <button onClick={onNavigateMarketplace} className="p-2 rounded-lg text-[#8E95A5] hover:text-[#FAFAF9] hover:bg-[#1C1E26]">
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div>
-            <h1 className="text-lg font-extrabold text-slate-100 flex items-center gap-2">
-              <ShieldCheck className="w-5 h-5 text-indigo-400" /> Admin Moderation Console
+            <h1 className="font-display text-lg font-extrabold text-[#FAFAF9] flex items-center gap-2">
+              <ShieldCheck className="w-5 h-5 text-[#D4FF00]" /> Admin Moderation Console
             </h1>
           </div>
         </div>
 
-        <span className="px-3 py-1 rounded-full bg-indigo-950 text-indigo-300 text-xs font-bold border border-indigo-800">
+        <span className="px-3 py-1 rounded-full bg-[#1C1E26] text-[#D4FF00] text-xs font-display font-bold border border-[#D4FF00]/30">
           ADMIN PRIVILEGED
         </span>
       </header>
 
       {/* Main Container */}
-      <div className="flex flex-1 max-w-7xl w-full mx-auto p-6 gap-8">
+      <div className="flex flex-col md:flex-row flex-1 max-w-7xl w-full mx-auto p-6 gap-8">
         {/* Sidebar Nav */}
-        <aside className="w-64 glass-panel rounded-2xl p-4 border border-white/5 space-y-2 flex-shrink-0 h-fit">
+        <aside className="w-full md:w-64 surface-panel rounded-xl p-4 space-y-2 flex-shrink-0 h-fit">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = currentTab === item.id;
@@ -48,10 +48,10 @@ export function AdminLayout({ currentTab, onTabChange, onNavigateMarketplace, ch
               <button
                 key={item.id}
                 onClick={() => onTabChange(item.id)}
-                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
+                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-xs font-display font-bold transition-all ${
                   isActive
-                    ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20'
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
+                    ? 'bg-[#D4FF00] text-[#0C0D10]'
+                    : 'text-[#8E95A5] hover:text-[#FAFAF9] hover:bg-[#1C1E26]'
                 }`}
               >
                 <Icon className="w-4 h-4" />

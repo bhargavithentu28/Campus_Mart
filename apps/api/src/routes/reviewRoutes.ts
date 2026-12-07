@@ -5,6 +5,7 @@ import { protect } from '../middlewares/auth';
 const router = Router();
 
 router.get('/user/:userId', getUserReviews);
+router.get('/:userId', getUserReviews);
 router.post('/', protect, createReview);
 
 export default router;

@@ -2,102 +2,88 @@
 
 @layer base {
   :root {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-
-    --card: 222.2 84% 6.9%;
-    --card-foreground: 210 40% 98%;
-
-    --popover: 222.2 84% 6.9%;
-    --popover-foreground: 210 40% 98%;
-
-    --primary: 250 84% 67%;
-    --primary-foreground: 210 20% 98%;
-
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-
-    --accent: 250 84% 67%;
-    --accent-foreground: 210 40% 98%;
-
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 250 84% 67%;
-
-    --radius: 0.75rem;
-
-    /* CampusMart Brand Accent Tokens */
-    --campus-emerald: 160 84% 39%;
-    --campus-blue: 217 91% 60%;
-    --campus-purple: 270 91% 65%;
-    --campus-amber: 38 92% 50%;
+    --bg-base: #0C0D10;
+    --bg-surface: #14161C;
+    --bg-surface-elevated: #1C1E26;
+    --border-stroke: #262934;
+    --text-main: #FAFAF9;
+    --text-muted: #8E95A5;
+    --brand-accent: #D4FF00;
   }
 
   body {
-    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    background-color: #030712;
-    color: #f3f4f6;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-color: #0C0D10;
+    color: #FAFAF9;
     overflow-x: hidden;
+  }
+
+  h1, h2, h3, h4, h5, h6, .font-display {
+    font-family: 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
+    letter-spacing: -0.02em;
   }
 }
 
-/* Glassmorphism & Surface Tokens */
+/* Custom Matte Surface Utility Classes */
+.surface-panel,
 .glass-panel {
-  background: rgba(15, 23, 42, 0.75);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background-color: #14161C;
+  border: 1px solid #262934;
 }
 
+.surface-card,
 .glass-card {
-  background: rgba(30, 41, 59, 0.35);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  background-color: #14161C;
+  border: 1px solid #262934;
+  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
 }
 
+.surface-card:hover,
 .glass-card:hover {
-  border-color: rgba(99, 102, 241, 0.35);
-  background: rgba(30, 41, 59, 0.5);
+  border-color: rgba(212, 255, 0, 0.4);
+  background-color: #171921;
   transform: translateY(-2px);
-  box-shadow: 0 12px 30px -10px rgba(79, 70, 229, 0.15);
 }
 
+.surface-input,
 .glass-input {
-  background: rgba(15, 23, 42, 0.6);
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: #f9fafb;
+  background-color: #0F1014;
+  border: 1px solid #262934;
+  color: #FAFAF9;
+  transition: border-color 0.15s ease;
 }
 
+.surface-input:focus,
 .glass-input:focus {
-  border-color: rgba(99, 102, 241, 0.6);
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+  border-color: #D4FF00;
   outline: none;
 }
 
-/* Custom Scrollbars */
+.accent-badge {
+  background-color: #D4FF00;
+  color: #0C0D10;
+  font-weight: 700;
+}
+
+.accent-glow {
+  box-shadow: 0 0 20px -5px rgba(212, 255, 0, 0.25);
+}
+
+/* Custom Scrollbar */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #030712;
+  background: #0C0D10;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #1f2937;
+  background: #262934;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #374151;
+  background: #3B3F4E;
 }

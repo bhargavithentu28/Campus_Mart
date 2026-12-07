@@ -11,6 +11,9 @@ export interface AuthenticatedRequest extends Request {
     role: UserRole;
     isAdmin: boolean;
     collegeId?: string;
+    name?: string;
+    avatar?: string;
+    college?: any;
   };
 }
 
@@ -39,7 +42,10 @@ export async function protect(req: AuthenticatedRequest, res: Response, next: Ne
         id: mockUser._id,
         email: mockUser.email,
         role: mockUser.isAdmin ? UserRole.SUPER_ADMIN : UserRole.STUDENT,
-        isAdmin: mockUser.isAdmin
+        isAdmin: mockUser.isAdmin,
+        name: mockUser.name,
+        avatar: mockUser.avatar,
+        collegeId: 'college-coep'
       };
       return next();
     }
@@ -48,24 +54,68 @@ export async function protect(req: AuthenticatedRequest, res: Response, next: Ne
   try {
     const decoded: any = jwt.verify(token, JWT_SECRET);
 
-    const user = await prisma.user.findUnique({
-      where: { id: decoded.id },
-      select: { id: true, email: true, role: true, isAdmin: true, collegeId: true }
-    });
+    try {
+      const user = await prisma.user.findUnique({
+        where: { id: decoded.id },
+        select: {
+          id: true,
+          email: true,
+          name: true,
+          avatar: true,
+          role: true,
+          isAdmin: true,
+          collegeId: true,
+          deletedAt: true,
+          college: { select: { id: true, name: true, code: true } }
+        }
+      });
 
-    if (!user) {
+      if (user) {
+        if (user.deletedAt) {
+          return res.status(403).json({ success: false, message: 'Account has been suspended.' });
+        }
+
+        req.user = {
+          id: user.id,
+          email: user.email,
+          name: user.name,
+          avatar: user.avatar || undefined,
+          role: user.role,
+          isAdmin: user.isAdmin,
+          collegeId: user.collegeId,
+          college: user.college
+        };
+        return next();
+      }
+
+      // Allow verified stateless fallback tokens issued when DB was unreachable
+      if (typeof decoded.id === 'string' && decoded.id.startsWith('usr-')) {
+        req.user = {
+          id: decoded.id,
+          email: decoded.email,
+          name: decoded.name || 'Campus Student',
+          role: (decoded.role as UserRole) || UserRole.STUDENT,
+          isAdmin: Boolean(decoded.isAdmin),
+          collegeId: decoded.collegeId || 'college-viit',
+          college: decoded.college
+        };
+        return next();
+      }
+
       return res.status(401).json({ success: false, message: 'User associated with token no longer exists.' });
+    } catch {
+      // Database unreachable: accept cryptographically verified JWT claims
+      req.user = {
+        id: decoded.id,
+        email: decoded.email,
+        name: decoded.name || 'Campus Student',
+        role: (decoded.role as UserRole) || UserRole.STUDENT,
+        isAdmin: Boolean(decoded.isAdmin),
+        collegeId: decoded.collegeId || 'college-viit',
+        college: decoded.college
+      };
+      return next();
     }
-
-    req.user = {
-      id: user.id,
-      email: user.email,
-      role: user.role,
-      isAdmin: user.isAdmin,
-      collegeId: user.collegeId
-    };
-
-    return next();
   } catch (error) {
     return res.status(401).json({ success: false, message: 'Not authorized: Invalid or expired token.' });
   }

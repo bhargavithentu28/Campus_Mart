@@ -4,9 +4,9 @@ import { departmentService } from '../modules/departments/departmentService';
 
 export async function getDepartments(req: AuthenticatedRequest, res: Response) {
   try {
-    const { collegeId } = req.query;
+    const collegeId = req.params.collegeId || (req.query.collegeId as string);
     if (!collegeId || typeof collegeId !== 'string') {
-      return res.status(400).json({ success: false, message: 'collegeId query parameter is required.' });
+      return res.status(400).json({ success: false, message: 'collegeId parameter is required.' });
     }
 
     const departments = await departmentService.getDepartmentsByCollege(collegeId);
