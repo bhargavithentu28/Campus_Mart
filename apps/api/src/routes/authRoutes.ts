@@ -9,16 +9,16 @@ import {
   logoutAll,
   getProfile
 } from '../controllers/authController';
-import { protect } from '../middlewares/auth';
+import { protect, blockInDemoMode } from '../middlewares/auth';
 
 const router = Router();
 
 // Public routes
 router.get('/colleges', getColleges);
-router.post('/send-otp', sendOTP);
-router.post('/verify-otp', verifyOTP);
-router.post('/google-login', googleLogin);
-router.post('/refresh', refreshSession);
+router.post('/send-otp', blockInDemoMode('Email OTP authentication'), sendOTP);
+router.post('/verify-otp', blockInDemoMode('Email OTP verification'), verifyOTP);
+router.post('/google-login', blockInDemoMode('Google authentication'), googleLogin);
+router.post('/refresh', blockInDemoMode('Session token refresh'), refreshSession);
 
 // Protected routes
 router.post('/logout', protect, logout);

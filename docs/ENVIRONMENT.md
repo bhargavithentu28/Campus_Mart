@@ -4,7 +4,8 @@ All runtime environment variables used directly in `apps/api` and `apps/web` are
 
 | Variable | Purpose | Required | Service | Example Placeholder | Where to Obtain | Vercel Scope |
 |---|---|---|---|---|---|---|
-| `DATABASE_URL` | PostgreSQL connection string for Prisma ORM (use Neon pooler URL for serverless) | Required in Production | Backend | `postgresql://user:pass@ep-example-pooler.neon.tech/neondb?sslmode=require&pgbouncer=true&connection_limit=5` | Neon Console → Connection Details (Pooled) | Production, Preview |
+| `DEMO_MODE` | Temporary database-free mode (`true` makes `DATABASE_URL` optional, blocks Prisma connections, serves in-memory demo data, and disables auth/admin/uploads) | Optional (`false`) | Backend | `false` | Configured directly | Production / Preview (temporary no-DB demo only) |
+| `DATABASE_URL` | PostgreSQL connection string for Prisma ORM (optional only when `DEMO_MODE=true`; use Neon pooler URL in production) | Required in Production (unless `DEMO_MODE=true`) | Backend | `postgresql://user:pass@ep-example-pooler.neon.tech/neondb?sslmode=require&pgbouncer=true&connection_limit=5` | Neon Console → Connection Details (Pooled) | Production, Preview |
 | `JWT_SECRET` | Signing secret for JWT access tokens & stateless OTP challenge tokens | Required in Production | Backend | `replace-with-min-32-char-random-secret` | `openssl rand -hex 32` | Production, Preview |
 | `JWT_REFRESH_SECRET` | Signing secret for JWT refresh tokens | Required in Production | Backend | `replace-with-different-32-char-secret` | `openssl rand -hex 32` | Production, Preview |
 | `JWT_EXPIRES_IN` | Access token lifetime | Optional (`15m`) | Backend | `15m` | Configured directly | Production, Preview |

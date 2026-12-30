@@ -63,7 +63,13 @@ When importing `https://github.com/bhargavithentu28/Campus_Mart` at https://verc
 
 Configure these in **Vercel Project → Settings → Environment Variables** (Production & Preview):
 
-### Required Backend Variables
+### Temporary No-Database Demo Deployment (`DEMO_MODE=true`)
+If you have not connected PostgreSQL yet and want to deploy CampusMart on Vercel temporarily for UI/catalog preview:
+| Variable | Value / Notes |
+|---|---|
+| `DEMO_MODE` | Set to `true` (makes `DATABASE_URL`, `JWT_SECRET`, and `JWT_REFRESH_SECRET` optional, prevents all Prisma connection attempts, serves read-only in-memory catalog data, and disables real authentication, admin console, uploads, and moderation reports). Remove or set to `false` once PostgreSQL is connected. |
+
+### Required Backend Variables (Normal Production Mode)
 | Variable | Value / Notes |
 |---|---|
 | `DATABASE_URL` | Pooled PostgreSQL URL (Neon Console → Connection Details → **Pooled connection**), e.g. `postgresql://user:pass@ep-xxx-pooler.region.aws.neon.tech/neondb?sslmode=require&pgbouncer=true&connection_limit=5` |
@@ -113,7 +119,10 @@ CampusMart uses PostgreSQL via Prisma ORM (`apps/api/prisma/schema.prisma`) and 
    - Set **Framework Preset** to **Services**.
    - Confirm **Root Directory** is `./`.
    - Clear any manual Build/Output Command overrides so `vercel.json` controls each service.
-3. Under **Settings → Environment Variables**, add `DATABASE_URL`, `JWT_SECRET`, `JWT_REFRESH_SECRET` (and optional `CLOUDINARY_*`, `GEMINI_API_KEY`). Ensure `VITE_API_URL` is **removed or empty**.
+3. Under **Settings → Environment Variables**:
+   - **With PostgreSQL connected:** Add `DATABASE_URL`, `JWT_SECRET`, `JWT_REFRESH_SECRET` (and optional `GOOGLE_CLIENT_ID`, `CLOUDINARY_*`, `GEMINI_API_KEY`).
+   - **Temporary Demo Mode (without PostgreSQL yet):** Add `DEMO_MODE=true`. Real authentication and sensitive operations are disabled automatically, and no Prisma connections are attempted.
+   - Ensure `VITE_API_URL` is **removed or empty**.
 4. Trigger **Deploy** (or push to `main`).
 5. Once status reaches **READY**, verify:
    - `GET https://<your-app>.vercel.app/` loads the CampusMart UI.

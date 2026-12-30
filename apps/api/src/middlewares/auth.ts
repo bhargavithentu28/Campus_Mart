@@ -17,9 +17,33 @@ export interface AuthenticatedRequest extends Request {
   };
 }
 
-import { JWT_SECRET } from '../config/env';
+import { JWT_SECRET, isDemoMode } from '../config/env';
+
+/**
+ * Block real authentication or sensitive mutations when running in DEMO_MODE.
+ */
+export function blockInDemoMode(featureName = 'This operation') {
+  return (_req: Request, res: Response, next: NextFunction) => {
+    if (isDemoMode()) {
+      return res.status(503).json({
+        success: false,
+        demoMode: true,
+        message: `${featureName} is disabled in demo mode. Connect PostgreSQL and set DEMO_MODE=false to enable it.`
+      });
+    }
+    return next();
+  };
+}
 
 export async function protect(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  if (isDemoMode()) {
+    return res.status(401).json({
+      success: false,
+      demoMode: true,
+      message: 'Authentication is disabled in demo mode.'
+    });
+  }
+
   let token: string | undefined;
 
   if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {

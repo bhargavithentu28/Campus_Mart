@@ -22,7 +22,7 @@ import uploadRoutes from './routes/uploadRoutes';
 import chatRoutes from './routes/chatRoutes';
 import adminRoutes from './routes/adminRoutes';
 
-import { validateEnv } from './config/env';
+import { validateEnv, isDemoMode } from './config/env';
 import { prisma } from './infrastructure/database/prisma';
 
 if (!process.env.VERCEL) {
@@ -131,6 +131,8 @@ app.get('/', (req, res) => {
     status: 'online',
     service: 'CampusMart REST API v1 Core Services',
     runtime: process.env.VERCEL ? 'vercel-fluid' : 'node-local',
+    demoMode: isDemoMode(),
+    database: isDemoMode() ? 'disabled (demo-mode)' : 'postgresql',
     timestamp: new Date()
   });
 });
@@ -140,6 +142,8 @@ app.get('/health', (req, res) => {
     status: 'online',
     service: 'CampusMart REST API v1 Core Services',
     runtime: process.env.VERCEL ? 'vercel-fluid' : 'node-local',
+    demoMode: isDemoMode(),
+    database: isDemoMode() ? 'disabled (demo-mode)' : 'postgresql',
     timestamp: new Date()
   });
 });
@@ -149,6 +153,8 @@ app.get('/api/v1/health', (req, res) => {
     status: 'online',
     service: 'CampusMart REST API v1 Core Services',
     runtime: process.env.VERCEL ? 'vercel-fluid' : 'node-local',
+    demoMode: isDemoMode(),
+    database: isDemoMode() ? 'disabled (demo-mode)' : 'postgresql',
     timestamp: new Date()
   });
 });

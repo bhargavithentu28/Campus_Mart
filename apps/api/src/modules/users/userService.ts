@@ -1,4 +1,5 @@
 import { prisma } from '../../infrastructure/database/prisma';
+import { mockUsers } from '../../config/mockStore';
 
 export interface UpdateUserProfileInput {
   name?: string;
@@ -82,39 +83,61 @@ export class UserService {
    * Get public student profile by ID
    */
   async getPublicProfile(targetUserId: string) {
-    const user = await prisma.user.findUnique({
-      where: { id: targetUserId },
-      select: {
-        id: true,
-        name: true,
-        avatar: true,
-        role: true,
-        year: true,
-        branch: true,
-        bio: true,
-        badges: true,
-        isVerified: true,
-        createdAt: true,
-        college: {
-          select: { id: true, name: true, code: true, logo: true }
-        },
-        department: {
-          select: { id: true, name: true, code: true }
-        },
-        _count: {
-          select: {
-            products: true,
-            reviewsReceived: true
+    try {
+      const user = await prisma.user.findUnique({
+        where: { id: targetUserId },
+        select: {
+          id: true,
+          name: true,
+          avatar: true,
+          role: true,
+          year: true,
+          branch: true,
+          bio: true,
+          badges: true,
+          isVerified: true,
+          createdAt: true,
+          college: {
+            select: { id: true, name: true, code: true, logo: true }
+          },
+          department: {
+            select: { id: true, name: true, code: true }
+          },
+          _count: {
+            select: {
+              products: true,
+              reviewsReceived: true
+            }
           }
         }
-      }
-    });
+      });
 
-    if (!user) {
-      throw new Error('User profile not found.');
+      if (user) {
+        return user;
+      }
+    } catch {
+      // Fall through to demo mock user lookup when DB is unavailable or DEMO_MODE=true
     }
 
-    return user;
+    const mockUser = mockUsers.find((u) => u._id === targetUserId);
+    if (mockUser) {
+      return {
+        id: mockUser._id,
+        name: mockUser.name,
+        avatar: mockUser.avatar,
+        role: mockUser.isAdmin ? 'SUPER_ADMIN' : 'STUDENT',
+        year: mockUser.year,
+        branch: mockUser.branch,
+        badges: mockUser.badges,
+        isVerified: mockUser.isVerified,
+        createdAt: mockUser.joinedDate,
+        college: { id: 'college-coep', name: 'College of Engineering Pune', code: 'COEP', logo: null },
+        department: { id: 'dept-comp', name: mockUser.department, code: 'COMP' },
+        _count: { products: 0, reviewsReceived: mockUser.ratings.length }
+      };
+    }
+
+    throw new Error('User profile not found.');
   }
 }
 

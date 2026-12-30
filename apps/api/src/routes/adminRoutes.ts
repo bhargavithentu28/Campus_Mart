@@ -10,10 +10,11 @@ import {
   toggleFeatureFlag,
   getSystemHealth
 } from '../controllers/adminController';
-import { protect, restrictTo } from '../middlewares/auth';
+import { protect, restrictTo, blockInDemoMode } from '../middlewares/auth';
 
 const router = Router();
 
+router.use(blockInDemoMode('Admin & moderation console'));
 router.use(protect);
 router.use(restrictTo('MODERATOR', 'COLLEGE_ADMIN', 'SUPER_ADMIN'));
 
