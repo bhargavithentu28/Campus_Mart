@@ -10,7 +10,7 @@
     "dev": "npx concurrently \"npm:dev:api\" \"npm:dev:web\"",
     "build:packages": "npm run build --workspace=packages/shared-types && npm run build --workspace=packages/validation",
     "build:web": "npm run build:packages && npm run build --workspace=apps/web",
-    "build:api": "npm run build:packages && node -e \"const fs=require('fs'),cp=require('child_process');if(!fs.existsSync('node_modules/.prisma/client/index.d.ts')){cp.execSync('npx prisma generate --schema=apps/api/prisma/schema.prisma',{stdio:'inherit'});}\" && npm run build --workspace=apps/api",
+    "build:api": "npm run build:packages && npm run prisma:generate --workspace=apps/api && npm run build --workspace=apps/api",
     "build": "npm run build:api && npm run build --workspace=apps/web",
     "lint": "npm run lint --workspace=apps/api && npm run lint --workspace=apps/web",
     "test": "npm test --workspace=apps/api",
