@@ -30,12 +30,26 @@ validateEnv();
 const app = express();
 const server = http.createServer(app);
 
-const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173';
+const CLIENT_URL = (process.env.CLIENT_URL || 'http://localhost:5173').replace(/\/+$/, '');
+const ALLOWED_ORIGINS = [
+  ...CLIENT_URL.split(',').map((u) => u.trim().replace(/\/+$/, '')),
+  'http://localhost:5173',
+  'http://localhost:3000'
+].filter(Boolean);
 const PORT = process.env.PORT || 5000;
+
+const corsOriginHandler = (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => {
+  if (!origin) return callback(null, true);
+  const cleanOrigin = origin.replace(/\/+$/, '');
+  if (ALLOWED_ORIGINS.includes(cleanOrigin) || cleanOrigin.endsWith('.vercel.app')) {
+    return callback(null, true);
+  }
+  return callback(new Error(`Origin ${origin} not allowed by CORS`));
+};
 
 const io = new Server(server, {
   cors: {
-    origin: [CLIENT_URL, 'http://localhost:5173', 'http://localhost:3000'],
+    origin: corsOriginHandler,
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']
   }
@@ -44,7 +58,7 @@ const io = new Server(server, {
 // Security & Global Middlewares
 app.use(helmet({ crossOriginResourcePolicy: false }));
 app.use(cors({
-  origin: [CLIENT_URL, 'http://localhost:5173', 'http://localhost:3000'],
+  origin: corsOriginHandler,
   credentials: true
 }));
 app.use(cookieParser());
