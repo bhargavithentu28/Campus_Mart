@@ -1,18 +1,37 @@
-import jwt from 'jsonwebtoken';
+import jwt, { SignOptions } from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
+import crypto from 'crypto';
+import { OAuth2Client, TokenPayload } from 'google-auth-library';
 import { UserRole } from '@prisma/client';
 import { prisma } from '../../infrastructure/database/prisma';
 import { collegeService } from '../colleges/collegeService';
 import { JWT_SECRET, JWT_REFRESH_SECRET } from '../../config/env';
 
 const otpMap = new Map<string, { code: string; expires: number }>();
+const googleOAuthClient = new OAuth2Client();
+
+function getConfiguredGoogleClientIds(): string[] {
+  return (process.env.GOOGLE_CLIENT_ID || '')
+    .split(',')
+    .map((id) => id.trim())
+    .filter(Boolean);
+}
+
+function createAuthError(message: string, statusCode: number): Error & { statusCode: number } {
+  return Object.assign(new Error(message), { statusCode });
+}
+
+function hashOtpCode(code: string) {
+  return crypto.createHash('sha256').update(code).digest('hex');
+}
 
 export class AuthService {
   /**
    * Send Email OTP to verified university email address
    */
   async sendOtp(email: string) {
-    const domainCheck = await collegeService.verifyCollegeDomain(email);
+    const emailLower = email.toLowerCase();
+    const domainCheck = await collegeService.verifyCollegeDomain(emailLower);
     if (!domainCheck.isValid) {
       throw new Error(domainCheck.reason);
     }
@@ -20,16 +39,26 @@ export class AuthService {
     const code = Math.floor(100000 + Math.random() * 900000).toString();
     const expires = Date.now() + 10 * 60 * 1000; // 10 minutes
 
-    otpMap.set(email.toLowerCase(), { code, expires });
+    otpMap.set(emailLower, { code, expires });
+
+    // Stateless signed OTP challenge token so verification works across serverless instances
+    const otpToken = jwt.sign(
+      { email: emailLower, codeHash: hashOtpCode(code), type: 'otp_challenge' },
+      JWT_SECRET,
+      { expiresIn: '10m' }
+    );
 
     if (process.env.NODE_ENV !== 'production') {
       console.log('\x1b[36m%s\x1b[0m', `✉️ CAMPUSMART EMAIL SERVICE: OTP sent to ${email}. Verification Code: ${code}`);
+    } else {
+      console.warn(`⚠️ Email OTP delivery provider is not configured; OTP generated for ${emailLower} was not dispatched externally.`);
     }
 
     return {
       success: true,
       message: `OTP verification code sent to ${email}`,
       devCode: process.env.NODE_ENV !== 'production' ? code : undefined,
+      otpToken,
       college: domainCheck.college
     };
   }
@@ -37,11 +66,33 @@ export class AuthService {
   /**
    * Verify OTP and issue JWT access token + refresh token session
    */
-  async verifyOtp(email: string, code: string, name?: string, deviceInfo?: string) {
+  async verifyOtp(email: string, code: string, name?: string, deviceInfo?: string, otpToken?: string) {
     const emailLower = email.toLowerCase();
-    const cached = otpMap.get(emailLower);
+    let isVerifiedOtp = false;
 
-    if (!cached || cached.expires < Date.now() || cached.code !== code) {
+    if (otpToken) {
+      try {
+        const decoded: any = jwt.verify(otpToken, JWT_SECRET);
+        if (
+          decoded?.type === 'otp_challenge' &&
+          decoded?.email === emailLower &&
+          decoded?.codeHash === hashOtpCode(code)
+        ) {
+          isVerifiedOtp = true;
+        }
+      } catch {
+        // Fall through to in-memory check
+      }
+    }
+
+    if (!isVerifiedOtp) {
+      const cached = otpMap.get(emailLower);
+      if (cached && cached.expires >= Date.now() && cached.code === code) {
+        isVerifiedOtp = true;
+      }
+    }
+
+    if (!isVerifiedOtp) {
       throw new Error('Invalid or expired OTP verification code.');
     }
 
@@ -131,51 +182,61 @@ export class AuthService {
         isAdmin: false
       };
 
-      const accessToken = jwt.sign(
-        {
-          id: fallbackUser.id,
-          email: fallbackUser.email,
-          name: fallbackUser.name,
-          role: 'STUDENT',
-          isAdmin: false,
-          collegeId: fallbackUser.collegeId,
-          college: fallbackUser.college
-        },
-        JWT_SECRET,
-        { expiresIn: '7d' }
-      );
-
-      const refreshToken = jwt.sign(
-        {
-          id: fallbackUser.id,
-          email: fallbackUser.email,
-          name: fallbackUser.name,
-          role: 'STUDENT',
-          isAdmin: false,
-          collegeId: fallbackUser.collegeId,
-          college: fallbackUser.college
-        },
-        JWT_REFRESH_SECRET,
-        { expiresIn: '7d' }
+      const tokens = await this.generateTokenSession(
+        fallbackUser.id,
+        fallbackUser.email,
+        UserRole.STUDENT,
+        false,
+        fallbackUser.collegeId,
+        fallbackUser.name,
+        fallbackUser.college,
+        deviceInfo
       );
 
       return {
         user: fallbackUser,
-        accessToken,
-        refreshToken
+        ...tokens
       };
     }
   }
 
   /**
-   * Google OAuth login handler
+   * Google OAuth login handler using server-side Google ID token verification.
+   * Client-supplied email/profile/googleId fields are never trusted.
    */
-  async googleLogin(email: string, name?: string, avatar?: string, googleId?: string, deviceInfo?: string) {
-    const emailLower = email.toLowerCase();
-    const domainCheck = await collegeService.verifyCollegeDomain(emailLower);
+  async googleLogin(idToken: string, deviceInfo?: string) {
+    const allowedClientIds = getConfiguredGoogleClientIds();
+    if (allowedClientIds.length === 0) {
+      throw createAuthError(
+        'Google authentication is not configured on the server (missing GOOGLE_CLIENT_ID).',
+        503
+      );
+    }
 
+    let payload: TokenPayload | undefined;
+    try {
+      const ticket = await googleOAuthClient.verifyIdToken({
+        idToken,
+        audience: allowedClientIds
+      });
+      payload = ticket.getPayload();
+    } catch {
+      throw createAuthError('Invalid or expired Google ID token.', 401);
+    }
+
+    if (!payload || !payload.sub || !payload.email || payload.email_verified !== true) {
+      throw createAuthError('Google account email is missing or not verified.', 401);
+    }
+
+    const emailLower = payload.email.toLowerCase();
+    const googleId = payload.sub;
+    const verifiedName = payload.name || emailLower.split('@')[0];
+    const verifiedAvatar =
+      payload.picture || `https://api.dicebear.com/7.x/pixel-art/svg?seed=${encodeURIComponent(emailLower)}`;
+
+    const domainCheck = await collegeService.verifyCollegeDomain(emailLower);
     if (!domainCheck.isValid || !domainCheck.college) {
-      throw new Error('Google account must belong to a recognized university email domain.');
+      throw createAuthError('Google account must belong to a recognized university email domain.', 403);
     }
 
     try {
@@ -209,8 +270,8 @@ export class AuthService {
         user = await prisma.user.create({
           data: {
             email: emailLower,
-            name: name || 'Student User',
-            avatar: avatar || `https://api.dicebear.com/7.x/pixel-art/svg?seed=${encodeURIComponent(emailLower)}`,
+            name: verifiedName,
+            avatar: verifiedAvatar,
             googleId,
             collegeId: actualCollegeId,
             role: UserRole.STUDENT,
@@ -234,10 +295,10 @@ export class AuthService {
       return { user, ...tokens };
     } catch {
       const fallbackUser = {
-        id: `usr-g-${Date.now()}`,
+        id: `usr-g-${googleId}`,
         email: emailLower,
-        name: name || 'Student User',
-        avatar: avatar || `https://api.dicebear.com/7.x/pixel-art/svg?seed=${encodeURIComponent(emailLower)}`,
+        name: verifiedName,
+        avatar: verifiedAvatar,
         collegeId: domainCheck.college.id,
         college: domainCheck.college,
         role: 'STUDENT',
@@ -245,35 +306,18 @@ export class AuthService {
         isAdmin: false
       };
 
-      const accessToken = jwt.sign(
-        {
-          id: fallbackUser.id,
-          email: fallbackUser.email,
-          name: fallbackUser.name,
-          role: 'STUDENT',
-          isAdmin: false,
-          collegeId: fallbackUser.collegeId,
-          college: fallbackUser.college
-        },
-        JWT_SECRET,
-        { expiresIn: '7d' }
+      const tokens = await this.generateTokenSession(
+        fallbackUser.id,
+        fallbackUser.email,
+        UserRole.STUDENT,
+        false,
+        fallbackUser.collegeId,
+        fallbackUser.name,
+        fallbackUser.college,
+        deviceInfo
       );
 
-      const refreshToken = jwt.sign(
-        {
-          id: fallbackUser.id,
-          email: fallbackUser.email,
-          name: fallbackUser.name,
-          role: 'STUDENT',
-          isAdmin: false,
-          collegeId: fallbackUser.collegeId,
-          college: fallbackUser.college
-        },
-        JWT_REFRESH_SECRET,
-        { expiresIn: '7d' }
-      );
-
-      return { user: fallbackUser, accessToken, refreshToken };
+      return { user: fallbackUser, ...tokens };
     }
   }
 
@@ -355,16 +399,19 @@ export class AuthService {
     college?: any,
     deviceInfo?: string
   ) {
+    const accessExpiresIn = (process.env.JWT_EXPIRES_IN || '15m') as SignOptions['expiresIn'];
+    const refreshExpiresIn = (process.env.JWT_REFRESH_EXPIRES_IN || '7d') as SignOptions['expiresIn'];
+
     const accessToken = jwt.sign(
       { id: userId, email, name, role, isAdmin, collegeId, college },
       JWT_SECRET,
-      { expiresIn: '7d' }
+      { expiresIn: accessExpiresIn }
     );
 
     const refreshToken = jwt.sign(
       { id: userId, email, name, role, isAdmin, collegeId, college },
       JWT_REFRESH_SECRET,
-      { expiresIn: '7d' }
+      { expiresIn: refreshExpiresIn }
     );
 
     try {

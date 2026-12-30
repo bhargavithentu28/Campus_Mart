@@ -81,21 +81,37 @@ export function ChatDrawer({
     if (!chatId || !isOpen) return;
 
     setMessages([]);
-    socket.connect();
-    if (currentUser?.id) {
-      socket.emit('register_user', currentUser.id);
-    }
-    socket.emit('join_chat', chatId);
-    socket.emit('read_messages', { chatId, userId: currentUser?.id });
 
-    api
-      .get(`/chats/messages/${chatId}`)
-      .then((res) => {
-        if (res.data.messages) {
-          setMessages(res.data.messages);
-        }
-      })
-      .catch(() => {});
+    const joinActiveRooms = () => {
+      if (currentUser?.id) {
+        socket.emit('register_user', currentUser.id);
+      }
+      socket.emit('join_chat', chatId);
+      socket.emit('read_messages', { chatId, userId: currentUser?.id });
+    };
+
+    const fetchMessages = () => {
+      api
+        .get(`/chats/messages/${chatId}`)
+        .then((res) => {
+          if (res.data.messages) {
+            setMessages(res.data.messages);
+          }
+        })
+        .catch(() => {});
+    };
+
+    socket.connect();
+    joinActiveRooms();
+    fetchMessages();
+
+    const handleReconnect = () => {
+      joinActiveRooms();
+      fetchMessages();
+    };
+
+    // Keep chat synced across serverless Fluid Compute instances / reconnects
+    const syncInterval = setInterval(fetchMessages, 5000);
 
     api
       .get(`/chats/ai/suggestions/${chatId}`)
@@ -120,10 +136,13 @@ export function ChatDrawer({
       }
     };
 
+    socket.on('connect', handleReconnect);
     socket.on('message_received', handleNewMessage);
     socket.on('typing_status', handleTyping);
 
     return () => {
+      clearInterval(syncInterval);
+      socket.off('connect', handleReconnect);
       socket.off('message_received', handleNewMessage);
       socket.off('typing_status', handleTyping);
     };

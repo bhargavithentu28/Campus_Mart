@@ -20,6 +20,7 @@ export function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [devCode, setDevCode] = useState('');
+  const [otpToken, setOtpToken] = useState('');
 
   const handleSendOtp = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -32,6 +33,9 @@ export function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
         setCollegeInfo(data.college);
         if (data.devCode) {
           setDevCode(data.devCode);
+        }
+        if (data.otpToken) {
+          setOtpToken(data.otpToken);
         }
         setStep('OTP');
       }
@@ -51,7 +55,8 @@ export function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
       const { data } = await api.post('/auth/verify-otp', {
         email,
         code: otp,
-        name: name || undefined
+        name: name || undefined,
+        otpToken: otpToken || undefined
       });
 
       if (data.success) {

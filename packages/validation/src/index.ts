@@ -7,14 +7,18 @@ export const sendOtpSchema = z.object({
 export const verifyOtpSchema = z.object({
   email: z.string().email('Please enter a valid email address.'),
   code: z.string().length(6, 'OTP must be 6 digits.'),
-  name: z.string().optional()
+  name: z.string().optional(),
+  otpToken: z.string().optional()
 });
 
-export const googleLoginSchema = z.object({
-  email: z.string().email('Valid Google email is required.'),
-  name: z.string().optional(),
-  avatar: z.string().optional()
-});
+export const googleLoginSchema = z
+  .object({
+    idToken: z.string().min(10, 'Valid Google ID token is required.').optional(),
+    credential: z.string().min(10, 'Valid Google ID token is required.').optional()
+  })
+  .refine((data) => Boolean(data.idToken || data.credential), {
+    message: 'Valid Google ID token is required.'
+  });
 
 export const createProductSchema = z.object({
   title: z.string().min(3, 'Title must be at least 3 characters long.').max(100),

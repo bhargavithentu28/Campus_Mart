@@ -7,9 +7,12 @@
   "scripts": {
     "dev": "ts-node-dev --respawn --transpile-only src/index.ts",
     "build": "tsc",
+    "lint": "tsc --noEmit",
     "start": "node dist/index.js",
     "test": "ts-node test/phase4.test.ts",
-    "prisma:generate": "prisma generate",
+    "postinstall": "node -e \"const fs=require('fs'),cp=require('child_process');if(!fs.existsSync('../../node_modules/.prisma/client/index.d.ts')&&!fs.existsSync('node_modules/.prisma/client/index.d.ts')){cp.execSync('npx prisma generate --schema=prisma/schema.prisma',{stdio:'inherit'});}\"",
+    "prisma:validate": "prisma validate --schema=prisma/schema.prisma",
+    "prisma:generate": "prisma generate --schema=prisma/schema.prisma",
     "prisma:seed": "ts-node prisma/seed.ts"
   },
   "dependencies": {
@@ -29,6 +32,7 @@
     "dotenv": "^16.4.5",
     "express": "^4.19.2",
     "express-rate-limit": "^7.2.0",
+    "google-auth-library": "^10.9.1",
     "helmet": "^7.1.0",
     "jsonwebtoken": "^9.0.2",
     "mongoose": "^8.3.1",

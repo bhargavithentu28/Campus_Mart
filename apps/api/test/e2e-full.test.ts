@@ -35,7 +35,12 @@ async function runFullE2E() {
 
   const serverPath = path.resolve(__dirname, '../dist/index.js');
   const child = spawn('node', [serverPath], {
-    env: { ...process.env, PORT: String(TEST_PORT), NODE_ENV: 'development' },
+    env: {
+      ...process.env,
+      PORT: String(TEST_PORT),
+      NODE_ENV: 'development',
+      GOOGLE_CLIENT_ID: 'test-google-client-id.apps.googleusercontent.com'
+    },
     stdio: ['ignore', 'pipe', 'pipe']
   });
 
@@ -342,7 +347,37 @@ async function runFullE2E() {
     });
     assert(socketResult, 'Socket.io real-time chat room delivers messages between connected peers');
 
-    // 9. Logout
+    // 9. Google ID token verification & strict CORS guards
+    const spoofedGoogle = await request('/auth/google-login', {
+      method: 'POST',
+      body: { email: 'victim@coep.ac.in', name: 'Victim', googleId: 'fake-sub' }
+    });
+    assert(spoofedGoogle.status === 400, 'POST /auth/google-login rejects spoofed identity without ID token');
+
+    const forgedGoogleToken = await request('/auth/google-login', {
+      method: 'POST',
+      body: { idToken: 'eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.forged.signature' }
+    });
+    assert(forgedGoogleToken.status === 401, 'POST /auth/google-login rejects forged/unverified Google ID token');
+
+    const untrustedCorsRes = await fetch(`${BASE_URL}/health`, {
+      headers: { Origin: 'https://evil-attacker.vercel.app' }
+    });
+    assert(
+      untrustedCorsRes.headers.get('access-control-allow-origin') === null,
+      'CORS blocks untrusted *.vercel.app origins from credentialed responses'
+    );
+
+    const trustedCorsRes = await fetch(`${BASE_URL}/health`, {
+      headers: { Origin: 'http://localhost:5173' }
+    });
+    assert(
+      trustedCorsRes.headers.get('access-control-allow-origin') === 'http://localhost:5173' &&
+        trustedCorsRes.headers.get('access-control-allow-credentials') === 'true',
+      'CORS allows trusted origin with credentials'
+    );
+
+    // 10. Logout
     const logoutRes = await request('/auth/logout', { method: 'POST', token });
     assert(logoutRes.status === 200, 'POST /auth/logout succeeds');
 

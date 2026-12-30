@@ -8,15 +8,17 @@
   ],
   "scripts": {
     "dev": "npx concurrently \"npm:dev:api\" \"npm:dev:web\"",
-    "build": "npm run build --workspace=packages/shared-types && npm run build --workspace=packages/validation && node -e \"const fs=require('fs'),cp=require('child_process');if(!fs.existsSync('node_modules/.prisma/client/index.d.ts')){cp.execSync('npx prisma generate --schema=apps/api/prisma/schema.prisma',{stdio:'inherit'});}\" && npm run build --workspace=apps/api && npm run build --workspace=apps/web",
-    "lint": "npm run lint --workspaces --if-present",
+    "build:packages": "npm run build --workspace=packages/shared-types && npm run build --workspace=packages/validation",
+    "build:web": "npm run build:packages && npm run build --workspace=apps/web",
+    "build:api": "npm run build:packages && node -e \"const fs=require('fs'),cp=require('child_process');if(!fs.existsSync('node_modules/.prisma/client/index.d.ts')){cp.execSync('npx prisma generate --schema=apps/api/prisma/schema.prisma',{stdio:'inherit'});}\" && npm run build --workspace=apps/api",
+    "build": "npm run build:api && npm run build --workspace=apps/web",
+    "lint": "npm run lint --workspace=apps/api && npm run lint --workspace=apps/web",
+    "test": "npm test --workspace=apps/api",
     "dev:api": "npm run dev --workspace=apps/api",
-    "dev:web": "npm run dev --workspace=apps/web",
-    "build:render": "npm install --include=dev && npm run build --workspace=packages/shared-types && npm run build --workspace=packages/validation && npx prisma generate --schema=apps/api/prisma/schema.prisma && npm run build --workspace=apps/api",
-    "build:vercel": "npm run build --workspace=packages/shared-types && npm run build --workspace=packages/validation && npm run build --workspace=apps/web && node -e \"const fs=require('fs');fs.rmSync('dist',{recursive:true,force:true});fs.cpSync('apps/web/dist','dist',{recursive:true});\""
+    "dev:web": "npm run dev --workspace=apps/web"
   },
   "engines": {
-    "node": ">=20.0.0 <24.0.0"
+    "node": ">=22.0.0"
   },
   "devDependencies": {
     "typescript": "^5.4.5"

@@ -23,6 +23,17 @@ export function StepPhotos({ images, onChange, onNext, onBack }: StepPhotosProps
 
     const newImageUrls: string[] = [];
 
+    // Check if Cloudinary signed direct upload is configured on backend
+    let signInfo: any = null;
+    try {
+      const signRes = await api.get('/upload/sign');
+      if (signRes.data?.signature && signRes.data?.cloudName && signRes.data?.apiKey) {
+        signInfo = signRes.data;
+      }
+    } catch {
+      // Fallback to API direct upload
+    }
+
     for (let i = 0; i < files.length; i++) {
       const file = files[i];
       if (!file.type.startsWith('image/')) continue;
@@ -32,6 +43,31 @@ export function StepPhotos({ images, onChange, onNext, onBack }: StepPhotosProps
       }
 
       try {
+        if (signInfo) {
+          // Direct browser -> Cloudinary upload (bypasses Vercel 4.5MB function body cap)
+          const form = new FormData();
+          form.append('file', file);
+          form.append('api_key', signInfo.apiKey);
+          form.append('timestamp', String(signInfo.timestamp));
+          form.append('folder', signInfo.folder);
+          form.append('signature', signInfo.signature);
+
+          const cloudRes = await fetch(
+            `https://api.cloudinary.com/v1_1/${signInfo.cloudName}/image/upload`,
+            { method: 'POST', body: form }
+          );
+          const cloudData = await cloudRes.json();
+          if (cloudData.secure_url) {
+            newImageUrls.push(cloudData.secure_url);
+            continue;
+          }
+        }
+
+        if (file.size > 3 * 1024 * 1024) {
+          setUploadError(`${file.name} is larger than 3MB. Configure Cloudinary or use a smaller image / URL.`);
+          continue;
+        }
+
         const reader = new FileReader();
         const base64Promise = new Promise<string>((resolve) => {
           reader.onload = (e) => resolve(e.target?.result as string);
@@ -40,7 +76,7 @@ export function StepPhotos({ images, onChange, onNext, onBack }: StepPhotosProps
 
         const base64Data = await base64Promise;
 
-        // Call backend upload endpoint
+        // Fallback to backend upload endpoint
         const { data } = await api.post('/upload/image', {
           imageBase64: base64Data,
           filename: file.name

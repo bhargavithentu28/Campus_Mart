@@ -26,8 +26,9 @@ function setAuthCookies(res: Response, accessToken: string, refreshToken: string
 
 // Clear cookies on logout
 function clearAuthCookies(res: Response) {
-  res.clearCookie('accessToken');
-  res.clearCookie('refreshToken', { path: '/api/v1/auth/refresh' });
+  res.clearCookie('accessToken', { httpOnly: true, secure: IS_PROD, sameSite: 'lax' });
+  res.clearCookie('refreshToken', { httpOnly: true, secure: IS_PROD, sameSite: 'lax', path: '/api/v1/auth/refresh' });
+  res.clearCookie('otpChallenge', { httpOnly: true, secure: IS_PROD, sameSite: 'lax' });
 }
 
 export async function getColleges(req: AuthenticatedRequest, res: Response) {
@@ -50,6 +51,14 @@ export async function sendOTP(req: AuthenticatedRequest, res: Response) {
     }
 
     const result = await authService.sendOtp(parseResult.data.email);
+    if (result.otpToken) {
+      res.cookie('otpChallenge', result.otpToken, {
+        httpOnly: true,
+        secure: IS_PROD,
+        sameSite: 'lax',
+        maxAge: 10 * 60 * 1000
+      });
+    }
     return res.status(200).json(result);
   } catch (err: any) {
     return res.status(400).json({ success: false, message: err.message });
@@ -67,13 +76,16 @@ export async function verifyOTP(req: AuthenticatedRequest, res: Response) {
     }
 
     const deviceInfo = req.headers['user-agent'] || 'Web Browser';
+    const otpToken = parseResult.data.otpToken || req.cookies?.otpChallenge;
     const { user, accessToken, refreshToken } = await authService.verifyOtp(
       parseResult.data.email,
       parseResult.data.code,
       parseResult.data.name,
-      deviceInfo
+      deviceInfo,
+      otpToken
     );
 
+    res.clearCookie('otpChallenge', { httpOnly: true, secure: IS_PROD, sameSite: 'lax' });
     setAuthCookies(res, accessToken, refreshToken);
 
     return res.status(200).json({
@@ -93,16 +105,14 @@ export async function googleLogin(req: AuthenticatedRequest, res: Response) {
     if (!parseResult.success) {
       return res.status(400).json({
         success: false,
-        message: parseResult.error.errors[0]?.message || 'Invalid input'
+        message: parseResult.error.errors[0]?.message || 'Valid Google ID token is required.'
       });
     }
 
+    const googleIdToken = (parseResult.data.idToken || parseResult.data.credential)!;
     const deviceInfo = req.headers['user-agent'] || 'Web Browser';
     const { user, accessToken, refreshToken } = await authService.googleLogin(
-      parseResult.data.email,
-      parseResult.data.name,
-      parseResult.data.avatar,
-      req.body.googleId,
+      googleIdToken,
       deviceInfo
     );
 
@@ -115,7 +125,7 @@ export async function googleLogin(req: AuthenticatedRequest, res: Response) {
       user
     });
   } catch (err: any) {
-    return res.status(400).json({ success: false, message: err.message });
+    return res.status(err?.statusCode || 401).json({ success: false, message: err.message });
   }
 }
 
